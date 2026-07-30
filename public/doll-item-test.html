@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>紙娃娃 · 全裝備對位測試（含傾斜）</title>
+  <style>
+    :root {
+      --bg: #1a1510;
+      --panel: #241d16;
+      --line: #4a3d28;
+      --text: #f0e6c8;
+      --muted: #a89a78;
+      --accent: #d4a437;
+      --accent2: #f0cd6b;
+      --ok: #7a9e4e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans TC", system-ui, sans-serif;
+      background: radial-gradient(ellipse at 50% 20%, #2a2218 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    header h1 { margin: 0 0 4px; font-size: 18px; color: var(--accent2); }
+    header p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    code { color: var(--accent2); }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 390px) 1fr minmax(260px, 330px);
+      gap: 14px;
+      padding: 14px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+    .slot-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .slot-tabs button, .item-list button, .btns button, .sizes button {
+      background: #1f1912;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .slot-tabs button:hover, .item-list button:hover, .btns button:hover { border-color: var(--accent); color: var(--accent2); }
+    .slot-tabs button.active { background: #3a2f1d; border-color: var(--accent); color: var(--accent2); font-weight: 700; }
+    .item-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow: auto; margin-bottom: 10px; }
+    .item-list button {
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .item-list button.active { border-color: var(--accent); background: #3a2f1d; color: var(--accent2); }
+    .item-list .tag {
+      font-size: 10px;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+    .item-list button.dirty .tag { color: var(--ok); border-color: #5a7a3a; }
+    label.row {
+      display: grid;
+      grid-template-columns: 52px 1fr 72px;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    label.row input[type="range"] { width: 100%; }
+    label.row input[type="number"] {
+      width: 72px;
+      background: #1f1912;
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 6px;
+    }
+    .btns, .sizes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button.primary {
+      background: #3a2f1d;
+      border-color: var(--accent);
+      color: var(--accent2);
+      font-weight: 700;
+    }
+    .stage-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .stage {
+      position: relative;
+      width: min(72vw, 440px);
+      aspect-ratio: 1;
+      background:
+        linear-gradient(45deg, #2a2218 25%, transparent 25%),
+        linear-gradient(-45deg, #2a2218 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2a2218 75%),
+        linear-gradient(-45deg, transparent 75%, #2a2218 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      background-color: #1c1712;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0,0,0,.35);
+      touch-action: none;
+    }
+    .stage.dark { background: #0e0b08; background-image: none; }
+    .stage.plain { background: #efe6d0; background-image: none; }
+    .layer {
+      position: absolute;
+      pointer-events: none;
+      user-select: none;
+      transform: translate(-50%, -50%);
+      transform-origin: center center;
+    }
+    .layer.active-item {
+      outline: 1px dashed rgba(212,164,55,.55);
+      outline-offset: 2px;
+    }
+    .guides { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+    .guides .hline, .guides .vline { position: absolute; background: rgba(240, 205, 107, 0.35); }
+    .guides .hline { left: 0; right: 0; height: 1px; top: 50%; }
+    .guides .vline { top: 0; bottom: 0; width: 1px; left: 50%; }
+    .guides .anchor {
+      position: absolute;
+      width: 10px; height: 10px;
+      border: 2px solid #e0576a;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 31;
+    }
+    .guides .handL, .guides .handR, .guides .head, .guides .back {
+      position: absolute;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      opacity: 0.85;
+    }
+    .guides .head { background: #6ab0e0; left: 46.4%; top: 15.6%; }
+    .guides .handL { background: #7a9e4e; left: 18%; top: 62%; }
+    .guides .handR { background: #c08ae8; left: 82%; top: 62%; }
+    .guides .back { background: #d4a437; left: 50%; top: 53%; }
+    .meta, .report {
+      width: 100%;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: #14100c;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 280px;
+      overflow: auto;
+    }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 10px; }
+    .checks { display: grid; gap: 6px; margin: 8px 0 4px; font-size: 12px; color: var(--muted); }
+    .checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .kbd {
+      display: inline-block;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 0 5px;
+      font-size: 11px;
+      color: var(--accent2);
+      background: #1f1912;
+    }
+    .nudge { display: grid; grid-template-columns: repeat(3, 36px); gap: 4px; justify-content: start; margin: 8px 0; }
+    .nudge button { width: 36px; height: 32px; padding: 0; }
+    .rot-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
+    .rot-row button { min-width: 42px; }
+    .status { font-size: 12px; color: var(--ok); min-height: 1.2em; margin-top: 6px; }
+    .note {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #4a3d28;
+      background: #1a150e;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>紙娃娃 · 全裝備對位測試（含傾斜 rot）</h1>
+    <p>
+      選部位 → 選道具 → 調 scale / cx / cy / <b>rot</b> →「標記此道具已調好」。<br>
+      全部調完後「複製全部回報」貼給我。帽子已換成正面貼紙風 SVG（無空心立體底）。
+    </p>
+  </header>
+
+  <div class="layout">
+    <div class="panel">
+      <h2>1. 選部位 / 道具</h2>
+      <div class="slot-tabs" id="slotTabs"></div>
+      <div class="item-list" id="itemList"></div>
+
+      <h2>2. 調整目前道具</h2>
+      <div id="currentName" style="font-size:13px;color:var(--accent2);margin-bottom:6px;">—</div>
+
+      <label class="row">
+        <span>scale</span>
+        <input id="scale" type="range" min="0.15" max="1.4" step="0.01" />
+        <input id="scaleN" type="number" min="0.15" max="1.4" step="0.01" />
+      </label>
+      <label class="row">
+        <span>cx</span>
+        <input id="cx" type="range" min="0" max="1" step="0.005" />
+        <input id="cxN" type="number" min="0" max="1" step="0.005" />
+      </label>
+      <label class="row">
+        <span>cy</span>
+        <input id="cy" type="range" min="0" max="1" step="0.005" />
+        <input id="cyN" type="number" min="0" max="1" step="0.005" />
+      </label>
+      <label class="row">
+        <span>rot°</span>
+        <input id="rot" type="range" min="-60" max="60" step="0.5" />
+        <input id="rotN" type="number" min="-180" max="180" step="0.5" />
+      </label>
+
+      <div class="rot-row">
+        <button type="button" data-rot="-15">-15°</button>
+        <button type="button" data-rot="-5">-5°</button>
+        <button type="button" data-rot="-1">-1°</button>
+        <button type="button" data-rot="0">0°</button>
+        <button type="button" data-rot="1">+1°</button>
+        <button type="button" data-rot="5">+5°</button>
+        <button type="button" data-rot="15">+15°</button>
+      </div>
+
+      <div class="nudge" title="微調位置">
+        <span></span>
+        <button type="button" data-nudge="0,-1">↑</button>
+        <span></span>
+        <button type="button" data-nudge="-1,0">←</button>
+        <button type="button" data-nudge="0,1">↓</button>
+        <button type="button" data-nudge="1,0">→</button>
+      </div>
+
+      <div class="btns">
+        <button class="primary" id="btnMark">標記此道具已調好</button>
+        <button id="btnReset">還原此道具預設</button>
+        <button id="btnCopyOne">複製此道具一行</button>
+      </div>
+
+      <div class="checks">
+        <label><input type="checkbox" id="showOther" checked /> 同時顯示其他已選裝備</label>
+        <label><input type="checkbox" id="showGuides" checked /> 輔助點</label>
+        <label><input type="checkbox" id="dragMode" checked /> 拖曳移動位置</label>
+      </div>
+
+      <div class="btns">
+        <button data-bg="check">棋盤底</button>
+        <button data-bg="dark">純黑底</button>
+        <button data-bg="plain">米白底</button>
+      </div>
+      <div class="sizes">
+        <button data-size="180">小卡 180</button>
+        <button data-size="280">中卡 280</button>
+        <button data-size="420">大預覽 420</button>
+      </div>
+
+      <p class="hint">
+        快捷鍵：
+        <span class="kbd">←↑↓→</span> 移
+        <span class="kbd">Q</span>/<span class="kbd">E</span> 旋轉 ±1°
+        <span class="kbd">Shift+Q/E</span> ±5°
+        <span class="kbd">[ ]</span> scale
+        <span class="kbd">M</span> 標記<br>
+        層級：背(1) → 基底(2) → 五官(3) → 頭(4) → 左手(5) → 右手(6)
+      </p>
+      <div class="note">
+        帽子素材：已改為<strong>正面貼紙風</strong>（無空心圓柱底），較像戴在蚵殼上。若仍不貼，可調 cy 往下、略加 rot。
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="stage-wrap">
+      <div class="stage" id="stage">
+        <img id="layerBack" class="layer" alt="back" style="z-index:1; display:none" />
+        <img id="layerBase" class="layer" alt="base" src="./doll/base-none-none.webp" style="width:82%; left:50%; top:50%; z-index:2" />
+        <svg id="layerFace" class="layer" viewBox="0 0 100 100" style="width:82%; left:50%; top:50%; z-index:3">
+          <ellipse cx="34.5" cy="32.4" rx="3.1" ry="3.7" fill="#241d16" />
+          <ellipse cx="56.7" cy="32.4" rx="3.1" ry="3.7" fill="#241d16" />
+          <circle cx="35.5" cy="31.2" r="1" fill="#fff" />
+          <circle cx="57.7" cy="31.2" r="1" fill="#fff" />
+          <path d="M 41.8 41.9 Q 45.6 46.9 49.4 41.9" stroke="#241d16" stroke-width="1.8" stroke-linecap="round" fill="none" />
+        </svg>
+        <img id="layerHead" class="layer" alt="head" style="z-index:4; display:none" />
+        <img id="layerHandL" class="layer" alt="handL" style="z-index:5; display:none" />
+        <img id="layerHandR" class="layer" alt="handR" style="z-index:6; display:none" />
+        <div class="guides" id="guides">
+          <div class="hline"></div>
+          <div class="vline"></div>
+          <div class="head"></div>
+          <div class="handL"></div>
+          <div class="handR"></div>
+          <div class="back"></div>
+          <div class="anchor" id="anchor" style="left:50%; top:50%"></div>
+        </div>
+      </div>
+      <div class="meta" id="meta"></div>
+    </div>
+
+    <div class="panel">
+      <h2>3. 回報清單</h2>
+      <p class="hint" style="margin-top:0">
+        調好一件就標記。清單會含 <code>rot</code>。最後整份複製貼給 Claude。
+      </p>
+      <div class="btns">
+        <button class="primary" id="btnCopyReport">複製全部回報</button>
+        <button id="btnCopyTs">複製 guild.ts 片段</button>
+        <button id="btnClearMarks">清除標記</button>
+        <button id="btnClearCache">清除本機暫存數值</button>
+      </div>
+      <div class="report" id="report" style="margin-top:10px">（尚未標記任何道具）</div>
+      <p class="hint">
+        回報格式：<br>
+        <code>bandana: scale 0.41, cx 0.455, cy 0.22, rot -4</code>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    /** 與 contracts/guild.ts ITEMS 同步（含 rot、新帽子 SVG） */
+    const ITEMS = [
+      { id: 'bandana', name: '學徒廚師帽', slot: 'head', img: './doll/item-apprentice-hat.png?v=new2', scale: 0.3, cx: 0.47, cy: 0.155, rot: 0, rarity: 'common' },
+      { id: 'chef-hat', name: '小廚神帽', slot: 'head', img: './doll/item-chef-hat.png?v=new2', scale: 0.31, cx: 0.475, cy: 0.165, rot: 0, rarity: 'epic' },
+      { id: 'magic-chopsticks', name: '魔幻筷', slot: 'handR', img: './doll/item-magic-chopsticks.webp', scale: 0.19, cx: 0.72, cy: 0.66, rot: 43.5, rarity: 'rare' },
+      { id: 'golden-spoon', name: '金湯匙', slot: 'handR', img: './doll/item-golden-spoon.webp', scale: 0.31, cx: 0.73, cy: 0.605, rot: 35, rarity: 'legend' },
+      { id: 'crystal-bowl', name: '水晶碗', slot: 'handL', img: './doll/item-crystal-bowl.webp', scale: 0.22, cx: 0.22, cy: 0.57, rot: -9.5, rarity: 'rare' },
+      { id: 'iron-wok', name: '黑鐵鍋', slot: 'handL', img: './doll/item-iron-wok.webp', scale: 0.3, cx: 0.13, cy: 0.725, rot: -3.5, rarity: 'rare' },
+      { id: 'recipe', name: '傳說食譜', slot: 'handL', img: './doll/item-recipe.webp', scale: 0.18, cx: 0.17, cy: 0.66, rot: -40, rarity: 'epic' },
+      { id: 'reunion-platter', name: '團圓大盤', slot: 'back', img: './doll/item-reunion-platter.webp', scale: 0.67, cx: 0.48, cy: 0.48, rot: 0, rarity: 'epic' },
+      { id: 'wings-angel', name: '天使白翼', slot: 'back', img: './doll/item-wings-angel.webp', scale: 1.1, cx: 0.46, cy: 0.59, rot: 0, rarity: 'rare' },
+      { id: 'wings-bamboo', name: '翠竹龍翼', slot: 'back', img: './doll/item-wings-bamboo.webp', scale: 0.92, cx: 0.48, cy: 0.705, rot: 0, rarity: 'epic' },
+    ]
+
+    const SLOT_LABEL = { head: '頭部', handL: '左手', handR: '右手', back: '背部' }
+    const SLOT_ORDER = ['head', 'handL', 'handR', 'back']
+    const STORE_KEY = 'doll-item-test-v6' // 升版：學徒帽/廚神帽新圖
+
+    const work = {}
+    const marked = new Set()
+    const equipped = { head: null, handL: null, handR: null, back: null }
+
+    for (const it of ITEMS) {
+      work[it.id] = { scale: it.scale, cx: it.cx, cy: it.cy, rot: it.rot ?? 0 }
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null')
+      if (saved?.work) {
+        for (const id of Object.keys(saved.work)) {
+          if (work[id]) {
+            work[id] = {
+              scale: saved.work[id].scale ?? work[id].scale,
+              cx: saved.work[id].cx ?? work[id].cx,
+              cy: saved.work[id].cy ?? work[id].cy,
+              rot: saved.work[id].rot ?? work[id].rot ?? 0,
+            }
+          }
+        }
+      }
+      if (Array.isArray(saved?.marked)) saved.marked.forEach(id => marked.add(id))
+      if (saved?.equipped) Object.assign(equipped, saved.equipped)
+    } catch {}
+
+    let currentSlot = 'head'
+    let currentId = equipped.head || ITEMS.find(i => i.slot === 'head')?.id || ITEMS[0].id
+    currentSlot = itemById(currentId).slot
+    equipped[currentSlot] = currentId
+
+    const els = {
+      slotTabs: document.getElementById('slotTabs'),
+      itemList: document.getElementById('itemList'),
+      currentName: document.getElementById('currentName'),
+      scale: document.getElementById('scale'),
+      scaleN: document.getElementById('scaleN'),
+      cx: document.getElementById('cx'),
+      cxN: document.getElementById('cxN'),
+      cy: document.getElementById('cy'),
+      cyN: document.getElementById('cyN'),
+      rot: document.getElementById('rot'),
+      rotN: document.getElementById('rotN'),
+      stage: document.getElementById('stage'),
+      meta: document.getElementById('meta'),
+      report: document.getElementById('report'),
+      status: document.getElementById('status'),
+      guides: document.getElementById('guides'),
+      anchor: document.getElementById('anchor'),
+      showOther: document.getElementById('showOther'),
+      showGuides: document.getElementById('showGuides'),
+      dragMode: document.getElementById('dragMode'),
+      layers: {
+        back: document.getElementById('layerBack'),
+        head: document.getElementById('layerHead'),
+        handL: document.getElementById('layerHandL'),
+        handR: document.getElementById('layerHandR'),
+      },
+    }
+
+    function itemById(id) { return ITEMS.find(i => i.id === id) }
+    function r3(n) { return Math.round(n * 1000) / 1000 }
+    function r1(n) { return Math.round(n * 10) / 10 }
+    function clamp(n, a, b) { return Math.max(a, Math.min(b, n)) }
+    function flash(msg) {
+      els.status.textContent = msg
+      clearTimeout(flash._t)
+      flash._t = setTimeout(() => { if (els.status.textContent === msg) els.status.textContent = '' }, 2200)
+    }
+    function persist() {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        work, marked: [...marked], equipped, currentId,
+      }))
+    }
+
+    function vals() {
+      return {
+        scale: +els.scale.value,
+        cx: +els.cx.value,
+        cy: +els.cy.value,
+        rot: +els.rot.value,
+      }
+    }
+
+    function setInputs(v) {
+      const f3 = n => String(r3(n))
+      const f1 = n => String(r1(n))
+      els.scale.value = els.scaleN.value = f3(v.scale)
+      els.cx.value = els.cxN.value = f3(v.cx)
+      els.cy.value = els.cyN.value = f3(v.cy)
+      els.rot.value = els.rotN.value = f1(v.rot ?? 0)
+    }
+
+    function bindPair(range, number) {
+      const sync = (from) => {
+        range.value = number.value = from.value
+        work[currentId] = vals()
+        persist()
+        render()
+      }
+      range.addEventListener('input', () => sync(range))
+      number.addEventListener('input', () => sync(number))
+    }
+    bindPair(els.scale, els.scaleN)
+    bindPair(els.cx, els.cxN)
+    bindPair(els.cy, els.cyN)
+    bindPair(els.rot, els.rotN)
+
+    function buildSlotTabs() {
+      els.slotTabs.innerHTML = ''
+      for (const slot of SLOT_ORDER) {
+        const count = ITEMS.filter(i => i.slot === slot).length
+        const markedCount = ITEMS.filter(i => i.slot === slot && marked.has(i.id)).length
+        const btn = document.createElement('button')
+        btn.textContent = `${SLOT_LABEL[slot]} ${markedCount}/${count}`
+        btn.className = slot === currentSlot ? 'active' : ''
+        btn.onclick = () => {
+          currentSlot = slot
+          const first = ITEMS.find(i => i.slot === slot)
+          if (first) selectItem(equipped[slot] || first.id)
+          else renderChrome()
+        }
+        els.slotTabs.appendChild(btn)
+      }
+    }
+
+    function buildItemList() {
+      els.itemList.innerHTML = ''
+      for (const it of ITEMS.filter(i => i.slot === currentSlot)) {
+        const btn = document.createElement('button')
+        const isDirty = marked.has(it.id)
+        btn.className = (it.id === currentId ? 'active ' : '') + (isDirty ? 'dirty' : '')
+        btn.innerHTML = `<span>${it.name}<br><span style="color:var(--muted);font-size:11px">${it.id}</span></span>
+          <span class="tag">${isDirty ? '已標記' : it.rarity}</span>`
+        btn.onclick = () => selectItem(it.id)
+        els.itemList.appendChild(btn)
+      }
+    }
+
+    function selectItem(id) {
+      const it = itemById(id)
+      if (!it) return
+      currentId = id
+      currentSlot = it.slot
+      equipped[it.slot] = id
+      setInputs(work[id])
+      persist()
+      render()
+    }
+
+    function applyLayer(el, itemId, isActive) {
+      if (!itemId) {
+        el.style.display = 'none'
+        el.classList.remove('active-item')
+        return
+      }
+      const it = itemById(itemId)
+      const v = work[itemId]
+      el.style.display = ''
+      el.src = it.img
+      el.alt = it.name
+      el.style.width = `${v.scale * 100}%`
+      el.style.left = `${v.cx * 100}%`
+      el.style.top = `${v.cy * 100}%`
+      el.style.transform = `translate(-50%, -50%) rotate(${v.rot ?? 0}deg)`
+      el.classList.toggle('active-item', !!isActive)
+    }
+
+    function renderChrome() {
+      buildSlotTabs()
+      buildItemList()
+    }
+
+    function render() {
+      renderChrome()
+      const cur = itemById(currentId)
+      const v = work[currentId]
+      els.currentName.textContent = `${SLOT_LABEL[cur.slot]} · ${cur.name} (${cur.id})`
+      setInputs(v)
+
+      const showOther = els.showOther.checked
+      for (const slot of SLOT_ORDER) {
+        const useId = slot === currentSlot ? currentId : (showOther ? equipped[slot] : null)
+        applyLayer(els.layers[slot], useId, useId === currentId)
+      }
+
+      els.guides.style.display = els.showGuides.checked ? '' : 'none'
+      els.anchor.style.left = `${v.cx * 100}%`
+      els.anchor.style.top = `${v.cy * 100}%`
+
+      const def = cur
+      els.meta.textContent =
+`目前：${cur.id}  ${cur.name}  [${SLOT_LABEL[cur.slot]}]
+scale: ${r3(v.scale)}${v.scale !== def.scale ? '  (預設 ' + def.scale + ')' : ''}
+cx:    ${r3(v.cx)}${v.cx !== def.cx ? '  (預設 ' + def.cx + ')' : ''}
+cy:    ${r3(v.cy)}${v.cy !== def.cy ? '  (預設 ' + def.cy + ')' : ''}
+rot:   ${r1(v.rot)}°${(v.rot ?? 0) !== (def.rot ?? 0) ? '  (預設 ' + (def.rot ?? 0) + ')' : ''}
+${marked.has(cur.id) ? '✓ 已標記進回報' : '○ 尚未標記'}
+
+// 可貼回 ITEMS
+scale: ${r3(v.scale)}, cx: ${r3(v.cx)}, cy: ${r3(v.cy)}, rot: ${r1(v.rot)}`
+
+      renderReport()
+    }
+
+    function lineFor(id) {
+      const it = itemById(id)
+      const v = work[id]
+      return `${it.id}: scale ${r3(v.scale)}, cx ${r3(v.cx)}, cy ${r3(v.cy)}, rot ${r1(v.rot)}  // ${it.name} / ${SLOT_LABEL[it.slot]}`
+    }
+
+    function reportLines() {
+      return ITEMS.filter(i => marked.has(i.id)).map(i => lineFor(i.id))
+    }
+
+    function tsSnippet() {
+      return ITEMS.filter(i => marked.has(i.id)).map(it => {
+        const v = work[it.id]
+        return `  { id: '${it.id}', /* ${it.name} */ scale: ${r3(v.scale)}, cx: ${r3(v.cx)}, cy: ${r3(v.cy)}, rot: ${r1(v.rot)} },`
+      }).join('\n')
+    }
+
+    function renderReport() {
+      const lines = reportLines()
+      if (!lines.length) {
+        els.report.textContent = '（尚未標記任何道具）\n調好後按「標記此道具已調好」'
+        return
+      }
+      els.report.textContent =
+`紙娃娃裝備對位回報（含 rot）（${lines.length}/${ITEMS.length}）\n` +
+lines.join('\n') +
+`\n\n--- 未標記仍用預設 ---\n` +
+ITEMS.filter(i => !marked.has(i.id)).map(i => `${i.id} (${SLOT_LABEL[i.slot]})`).join(', ')
+    }
+
+    async function copyText(text, okMsg) {
+      try {
+        await navigator.clipboard.writeText(text)
+        flash(okMsg)
+      } catch {
+        prompt('複製以下內容：', text)
+      }
+    }
+
+    document.getElementById('btnMark').onclick = () => {
+      work[currentId] = vals()
+      marked.add(currentId)
+      persist()
+      render()
+      flash(`已標記 ${currentId}`)
+    }
+    document.getElementById('btnReset').onclick = () => {
+      const it = itemById(currentId)
+      work[currentId] = { scale: it.scale, cx: it.cx, cy: it.cy, rot: it.rot ?? 0 }
+      marked.delete(currentId)
+      persist()
+      render()
+      flash(`已還原 ${currentId}`)
+    }
+    document.getElementById('btnCopyOne').onclick = () => {
+      copyText(lineFor(currentId), '已複製此道具')
+    }
+    document.getElementById('btnCopyReport').onclick = () => {
+      const lines = reportLines()
+      if (!lines.length) { flash('還沒標記任何道具'); return }
+      copyText(`紙娃娃裝備對位回報（含 rot）\n` + lines.join('\n'), '已複製全部回報')
+    }
+    document.getElementById('btnCopyTs').onclick = () => {
+      const s = tsSnippet()
+      if (!s) { flash('還沒標記任何道具'); return }
+      copyText(s, '已複製 guild.ts 片段')
+    }
+    document.getElementById('btnClearMarks').onclick = () => {
+      if (!confirm('清除所有「已標記」？（數值仍保留）')) return
+      marked.clear()
+      persist()
+      render()
+    }
+    document.getElementById('btnClearCache').onclick = () => {
+      if (!confirm('清除本機暫存，恢復預設數值？')) return
+      localStorage.removeItem(STORE_KEY)
+      for (const it of ITEMS) work[it.id] = { scale: it.scale, cx: it.cx, cy: it.cy, rot: it.rot ?? 0 }
+      marked.clear()
+      persist()
+      render()
+      flash('已清除暫存')
+    }
+
+    els.showOther.onchange = render
+    els.showGuides.onchange = render
+
+    document.querySelectorAll('[data-bg]').forEach(btn => {
+      btn.onclick = () => {
+        els.stage.classList.remove('dark', 'plain')
+        if (btn.dataset.bg === 'dark') els.stage.classList.add('dark')
+        if (btn.dataset.bg === 'plain') els.stage.classList.add('plain')
+      }
+    })
+    document.querySelectorAll('[data-size]').forEach(btn => {
+      btn.onclick = () => { els.stage.style.width = btn.dataset.size + 'px' }
+    })
+    document.querySelectorAll('[data-nudge]').forEach(btn => {
+      btn.onclick = () => {
+        const [dx, dy] = btn.dataset.nudge.split(',').map(Number)
+        const step = 0.005
+        const v = vals()
+        v.cx = clamp(v.cx + dx * step, 0, 1)
+        v.cy = clamp(v.cy + dy * step, 0, 1)
+        work[currentId] = v
+        persist()
+        render()
+      }
+    })
+    document.querySelectorAll('[data-rot]').forEach(btn => {
+      btn.onclick = () => {
+        const delta = +btn.dataset.rot
+        const v = vals()
+        if (delta === 0) v.rot = 0
+        else v.rot = clamp(v.rot + delta, -180, 180)
+        work[currentId] = v
+        persist()
+        render()
+      }
+    })
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.matches('input,textarea,select')) return
+      const step = e.shiftKey ? 0.02 : 0.005
+      const rotStep = e.shiftKey ? 5 : 1
+      const v = { ...work[currentId] }
+      let hit = true
+      if (e.key === 'ArrowLeft') v.cx = clamp(v.cx - step, 0, 1)
+      else if (e.key === 'ArrowRight') v.cx = clamp(v.cx + step, 0, 1)
+      else if (e.key === 'ArrowUp') v.cy = clamp(v.cy - step, 0, 1)
+      else if (e.key === 'ArrowDown') v.cy = clamp(v.cy + step, 0, 1)
+      else if (e.key === '[') v.scale = clamp(v.scale - 0.01, 0.15, 1.4)
+      else if (e.key === ']') v.scale = clamp(v.scale + 0.01, 0.15, 1.4)
+      else if (e.key === 'q' || e.key === 'Q') v.rot = clamp((v.rot ?? 0) - rotStep, -180, 180)
+      else if (e.key === 'e' || e.key === 'E') v.rot = clamp((v.rot ?? 0) + rotStep, -180, 180)
+      else if (e.key === 'm' || e.key === 'M') {
+        marked.add(currentId)
+        persist()
+        render()
+        flash(`已標記 ${currentId}`)
+        e.preventDefault()
+        return
+      } else hit = false
+      if (!hit) return
+      e.preventDefault()
+      work[currentId] = v
+      persist()
+      render()
+    })
+
+    let dragging = false
+    els.stage.addEventListener('pointerdown', (e) => {
+      if (!els.dragMode.checked) return
+      if (e.target.closest('button,input,label')) return
+      dragging = true
+      els.stage.setPointerCapture(e.pointerId)
+      moveTo(e)
+    })
+    els.stage.addEventListener('pointermove', (e) => { if (dragging) moveTo(e) })
+    els.stage.addEventListener('pointerup', () => { dragging = false })
+    els.stage.addEventListener('pointercancel', () => { dragging = false })
+
+    function moveTo(e) {
+      const rect = els.stage.getBoundingClientRect()
+      const v = vals()
+      v.cx = clamp((e.clientX - rect.left) / rect.width, 0, 1)
+      v.cy = clamp((e.clientY - rect.top) / rect.height, 0, 1)
+      work[currentId] = v
+      persist()
+      render()
+    }
+
+    selectItem(currentId)
+  </script>
+</body>
+</html>

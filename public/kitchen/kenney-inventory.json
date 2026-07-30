@@ -1,0 +1,52 @@
+{
+  "source": "Kenney Food Kit (CC0)",
+  "url": "https://kenney.nl/assets/food-kit",
+  "zip": "https://kenney.nl/media/pages/assets/food-kit/83086fa91c-1719418518/kenney_food-kit.zip",
+  "files": [
+    "dish-clam-soup.png",
+    "dish-clam-soup.svg",
+    "dish-fried-tangyuan.svg",
+    "dish-oyster-ricecake.svg",
+    "dish-pineapple-shrimp.svg",
+    "ing-bamboo.svg",
+    "ing-chicken.png",
+    "ing-chicken.svg",
+    "ing-clam.svg",
+    "ing-mushroom.png",
+    "ing-mushroom.svg",
+    "ing-oyster.svg",
+    "ing-peanut.png",
+    "ing-peanut.svg",
+    "ing-pineapple.png",
+    "ing-pineapple.svg",
+    "ing-rice.png",
+    "ing-rice.svg",
+    "ing-shrimp.svg",
+    "ing-sugar.svg",
+    "ing-tangyuan.svg",
+    "ui-plate.png",
+    "ui-plate.svg",
+    "ui-pot.png",
+    "ui-pot.svg"
+  ],
+  "mapped": [
+    "ui-plate.png",
+    "dish-clam-soup.png",
+    "ing-chicken.png",
+    "ing-mushroom.png",
+    "ing-peanut.png",
+    "ing-pineapple.png",
+    "ui-pot.png",
+    "ing-rice.png"
+  ],
+  "missing": [
+    "ing-oyster.png",
+    "ing-shrimp.png",
+    "ing-clam.png",
+    "ing-bamboo.png",
+    "ing-tangyuan.png",
+    "ing-sugar.png",
+    "dish-oyster-ricecake.png"
+  ],
+  "note": "本專案預設使用 SVG（ing-*.svg）。若有 PNG，可在 contracts 改 img 路徑，或覆蓋同名概念圖。"
+}
